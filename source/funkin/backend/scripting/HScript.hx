@@ -40,7 +40,11 @@ class HScript extends Script {
 	public override function onCreate(path:String) {
 		super.onCreate(path);
 
+		#if (mobile && FLX_KEYBOARD)
+		interp = new funkin.mobile.MobileInterp();
+		#else
 		interp = new Interp();
+		#end
 
 		try {
 			if(Assets.exists(rawPath)) code = Assets.getText(rawPath);
@@ -184,6 +188,8 @@ class HScript extends Script {
 			if (err.startsWith(fn)) err = err.substr(fn.length);
 		}
 
+		if (!funkin.backend.system.modules.AntiCrash.onScriptError(this, err))
+			return;
 		Logs.traceColored([
 			Logs.logText(fn, GREEN),
 			Logs.logText(err, RED)
