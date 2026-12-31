@@ -8,6 +8,9 @@ import funkin.backend.assets.Paths;
 import openfl.display.BitmapData;
 import openfl.geom.ColorTransform;
 import openfl.geom.Point;
+import funkin.backend.utils.ScreenUtil;
+import mobile.VSliceTouchLayout;
+import mobile.PauseControl;
 
 class MobileButton extends FlxSprite
 {
@@ -20,9 +23,17 @@ class MobileButton extends FlxSprite
 
 	public var justPressed(get, never):Bool;
 
-	var isStatic:Bool = true;
+	var anchored:Bool = false;
+	var menuLeft:Null<Float>;
+	var lastWidth:Int = -1;
+	var lastHeight:Int = -1;
+	var lastInset:Float = -1;
+	var lastTop:Float = -1;
 	var baseScale:Float = 1;
 	var pressTimer:Float = 0;
+	var pauseControl:PauseControl;
+	var pauseCircle:FlxSprite;
+	var resumeProgress:Float = 1;
 
 	var lastCheckedFrame:Int = -1;
 	var lastResult:Bool = false;
@@ -43,24 +54,32 @@ class MobileButton extends FlxSprite
 		this.animPrefix = animPrefix;
 		baseScale = scale;
 		if (animPrefix == "mods") {
-			isStatic = false;
 			loadGraphic(modsLabel(), false, 0, 0, true);
+		} else if (animPrefix == "pause" && PauseSkin.load(this)) {
+			scale = baseScale = PauseControl.SIZE;
+			pauseControl = new PauseControl();
+			pauseCircle = PauseSkin.circle();
 		} else {
 			var isPause = animPrefix == "pause";
-			var dim = isPause ? 92 : 114;
+			var dim = isPause ? 192 : 114;
 			makeGraphic(dim, dim, 0x00000000, true);
 			var shape = new openfl.display.Shape();
 			var g = shape.graphics;
-			g.lineStyle(3, 0xFFFFFF, 0.75);
-			g.beginFill(0x10121A, 0.60);
-			g.drawCircle(dim / 2, dim / 2, dim / 2 - 4);
-			g.endFill();
-			g.lineStyle();
-			g.beginFill(0xFFFFFF, 0.95);
 			if (isPause) {
-				g.drawRoundRect(29, 25, 12, 42, 5);
-				g.drawRoundRect(51, 25, 12, 42, 5);
+				g.beginFill(0xF1E9FB, 0.10);
+				g.drawCircle(96, 96, 94);
+				g.endFill();
+				g.lineStyle(7, 0x232226, 0.95);
+				g.beginFill(0xA9A9A8, 0.94);
+				g.drawRoundRect(59, 64, 29, 64, 10, 10);
+				g.drawRoundRect(104, 63, 29, 65, 10, 10);
 			} else {
+				g.lineStyle(3, 0xFFFFFF, 0.75);
+				g.beginFill(0x10121A, 0.60);
+				g.drawCircle(dim / 2, dim / 2, dim / 2 - 4);
+				g.endFill();
+				g.lineStyle();
+				g.beginFill(0xFFFFFF, 0.95);
 				for (i in 0...2) for (j in 0...2)
 					g.drawRoundRect(30 + 30 * i, 30 + 30 * j, 24, 24, 6);
 			}
@@ -79,6 +98,13 @@ class MobileButton extends FlxSprite
 
 	static function modsLabel():BitmapData
 	{
+		try {
+			var path = Paths.image("menus/mobile-modlauncher");
+			if (openfl.utils.Assets.exists(path)) {
+				var icon = openfl.utils.Assets.getBitmapData(path);
+				if (icon != null && icon.width > 0 && icon.height > 0) return icon.clone();
+			}
+		} catch (_:Dynamic) {}
 		var letters:Array<BitmapData> = [];
 		var gap = 6;
 		var width = gap;
@@ -131,27 +157,46 @@ class MobileButton extends FlxSprite
 	public static function createMods(?camera:FlxCamera, ?menuLeft:Float):MobileButton
 	{
 		var button = new MobileButton(0, 0, '', 'mods');
-		button.x = 8 + funkin.backend.utils.ScreenUtil.safeLeft;
-		button.y = 12 + funkin.backend.utils.ScreenUtil.safeTop;
-		var width = Math.min(350, FlxG.width * 0.245);
-		if (menuLeft != null && menuLeft > button.x + 90)
-			width = Math.min(width, menuLeft - button.x - touchPadding - 4);
-		var factor = width / button.frameWidth;
-		button.scale.set(factor, factor);
-		button.updateHitbox();
-		if (camera != null)
-			button.cameras = [camera];
+		button.anchored = true;
+		button.anchor(menuLeft);
+		if (camera != null) button.cameras = [camera];
 		return button;
 	}
 
 	public static function createPause(?camera:FlxCamera):MobileButton
 	{
-		var button = new MobileButton(0, 0, '', 'pause', 0.8);
-		button.x = FlxG.width - button.width - 18 - funkin.backend.utils.ScreenUtil.safeRight;
-		button.y = 18 + funkin.backend.utils.ScreenUtil.safeTop;
-		if (camera != null)
-			button.cameras = [camera];
+		var button = new MobileButton(0, 0, '', 'pause');
+		button.anchored = true;
+		button.anchor();
+		if (camera != null) button.cameras = [camera];
 		return button;
+	}
+
+	public function anchor(?left:Float) {
+		if (!anchored) return;
+		var isPause = animPrefix == "pause";
+		var inset = isPause ? ScreenUtil.safeRight : ScreenUtil.safeLeft;
+		var top = ScreenUtil.safeTop;
+		if (lastWidth == FlxG.width && lastHeight == FlxG.height && lastInset == inset && lastTop == top && left == menuLeft) return;
+		lastWidth = FlxG.width;
+		lastHeight = FlxG.height;
+		lastInset = inset;
+		lastTop = top;
+		menuLeft = left;
+		if (pauseControl != null) {
+			x = PauseControl.left(FlxG.width, inset, width);
+			y = PauseControl.top(top);
+		} else if (isPause) {
+			x = FlxG.width - inset - VSliceTouchLayout.PAUSE_CENTER - width / 2;
+			y = top + VSliceTouchLayout.PAUSE_CENTER - height / 2;
+		} else {
+			x = inset + 36;
+			y = top + 36;
+			var available = left == null ? 200.0 : Math.max(80, left - x - touchPadding - 8);
+			baseScale = Math.min(200, Math.min(FlxG.width * 0.16, available)) / frameWidth;
+			scale.set(baseScale, baseScale);
+			updateHitbox();
+		}
 	}
 
 	public static function isBlocking():Bool
@@ -204,7 +249,14 @@ class MobileButton extends FlxSprite
 	{
 		if (!acceptsTouch())
 			return false;
-		return x >= this.x - touchPadding && x <= this.x + width + touchPadding && y >= this.y - touchPadding && y <= this.y + height + touchPadding;
+		return containsLocal(x - this.x, y - this.y);
+	}
+
+	inline function containsLocal(x:Float, y:Float):Bool {
+		if (pauseControl != null)
+			return VSliceTouchLayout.inButton(x, y, width, height, 0, false);
+		var pause = animPrefix == "pause";
+		return VSliceTouchLayout.inButton(x, y, width, height, pause ? -8.0 : touchPadding, pause);
 	}
 
 	public function touchHits(point:FlxPoint, camera:FlxCamera):Bool
@@ -214,36 +266,87 @@ class MobileButton extends FlxSprite
 		var screen = getScreenPosition(null, camera);
 		var px = point.x - camera.scroll.x;
 		var py = point.y - camera.scroll.y;
-		var result = px >= screen.x - touchPadding && px <= screen.x + width + touchPadding && py >= screen.y - touchPadding && py <= screen.y + height + touchPadding;
+		var result = containsLocal(px - screen.x, py - screen.y);
 		screen.put();
 		return result;
+	}
+
+	function readPause():Bool {
+		if (!acceptsTouch()) {
+			pauseControl.reset();
+			animation.play("idle");
+			return false;
+		}
+		var tapped = false;
+		pauseControl.startFrame();
+		#if FLX_TOUCH
+		for (touch in FlxG.touches.list) {
+			if (!touch.justPressed && pauseControl.finger != touch.touchPointID) continue;
+			var inside = containsLocal(touch.gameX - x, touch.gameY - y);
+			if (pauseControl.sample(touch.touchPointID, inside, touch.justPressed, touch.justReleased, touch.ticksDeltaSincePress)) {
+				tapped = true;
+				break;
+			}
+		}
+		#end
+		#if FLX_MOUSE
+		if (#if FLX_TOUCH FlxG.touches.list.length == 0 && #end (FlxG.mouse.justPressed || FlxG.mouse.pressed || FlxG.mouse.justReleased)) {
+			var inside = containsLocal(FlxG.mouse.gameX - x, FlxG.mouse.gameY - y);
+			tapped = pauseControl.sample(-1, inside, FlxG.mouse.justPressed, FlxG.mouse.justReleased, FlxG.mouse.ticksDeltaSincePress);
+		}
+		#end
+		pauseControl.endFrame();
+		animation.play(pauseControl.finger == null ? "idle" : "hold");
+		return tapped;
 	}
 
 	override function update(elapsed:Float)
 	{
 		super.update(elapsed);
+		anchor(menuLeft);
 
 		if (justPressed)
 		{
-			pressTimer = 0.15;
+			if (pauseControl == null) pressTimer = 0.15;
 			if (onPress != null)
 				onPress();
 		}
 
-		if (isStatic)
-		{
-			if (pressTimer > 0)
-				pressTimer -= elapsed;
-			var target = pressTimer > 0 ? baseScale * 0.9 : baseScale;
-			scale.x = scale.y = scale.x + (target - scale.x) * Math.min(1, elapsed * 20);
-		}
+		if (pressTimer > 0)
+			pressTimer -= elapsed;
+		var target = pressTimer > 0 ? baseScale * 0.9 : baseScale;
+		scale.x = scale.y = scale.x + (target - scale.x) * Math.min(1, elapsed * 20);
 	}
 
 	override function draw()
 	{
-		if (ExternalInput.touchDisabled)
-			return;
+		if (ExternalInput.touchDisabled) return;
+		if (FlxG.state != null && FlxG.state.subState != null) {
+			if (animPrefix == "mods") return;
+			var child = FlxG.state.subState;
+			if (animPrefix == "pause" && (child is funkin.menus.PauseSubState || child.subState is funkin.menus.PauseSubState)) {
+				if (pauseControl != null) {
+					pauseControl.reset();
+					resumeProgress = 0;
+				}
+				return;
+			}
+		}
+		var opacity = alpha;
+		if (pauseControl != null) {
+			if (resumeProgress < 1) {
+				resumeProgress = Math.min(1, resumeProgress + FlxG.elapsed / 0.25);
+				alpha = opacity * flixel.tweens.FlxEase.quartOut(resumeProgress);
+			}
+			if (pauseCircle != null) {
+				PauseSkin.align(pauseCircle, this);
+				pauseCircle.cameras = cameras;
+				pauseCircle.alpha = alpha * PauseControl.RING_ALPHA;
+				pauseCircle.draw();
+			}
+		}
 		super.draw();
+		if (alpha != opacity) alpha = opacity;
 	}
 
 	function get_justPressed():Bool
@@ -251,7 +354,7 @@ class MobileButton extends FlxSprite
 		if (lastCheckedFrame != frameCounter)
 		{
 			lastCheckedFrame = frameCounter;
-			lastResult = isTouched(true);
+			lastResult = pauseControl == null ? isTouched(true) : readPause();
 		}
 		return lastResult;
 	}
@@ -259,6 +362,9 @@ class MobileButton extends FlxSprite
 	override function destroy()
 	{
 		instances.remove(this);
+		if (pauseCircle != null) pauseCircle.destroy();
+		pauseCircle = null;
+		pauseControl = null;
 		onPress = null;
 		super.destroy();
 	}

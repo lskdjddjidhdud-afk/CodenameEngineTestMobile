@@ -43,7 +43,7 @@ class Options
 	public static var invisibleHitbox:Bool = false;
 	public static var hitboxOpacity:Float = 25;
 	public static var screenStyle:String = "Full";
-	public static var hapticsMode:String = "None";
+	public static var hapticsMode:String = "All";
 	public static var hapticsIntensity:Float = 1;
 	public static var antialiasing:Bool = true;
 	public static var volume:Float = 1;

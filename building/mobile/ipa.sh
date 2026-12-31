@@ -36,6 +36,9 @@ for root in roots:
         print(f"Checking {app} ({data.get('CFBundleIdentifier')}, {platform}, {platforms})")
         if data.get('CFBundleIdentifier') != package or data.get('CFBundlePackageType') != 'APPL':
             continue
+        if data.get('CFBundleShortVersionString') != '1.1.0':
+            print('Skipping unexpected app version', data.get('CFBundleShortVersionString'))
+            continue
         if (platform and platform != 'iphoneos') or (platforms and 'iPhoneOS' not in platforms):
             continue
         if not platform and not platforms and 'iphoneos' not in str(app).lower():

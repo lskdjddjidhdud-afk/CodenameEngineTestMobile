@@ -1,16 +1,21 @@
 package funkin.mobile;
 
+import mobile.FeedbackMode;
+
 #if ios
-@:cppFileCode('#include <AudioToolbox/AudioToolbox.h>')
+@:build(mobile.IOSBridge.build())
+@:cppFileCode('extern "C" void cneImpact(double, int);
+extern "C" double cneSafeInset(int);')
 #end
 class Haptics
 {
 	public static inline var MIN_INTERVAL:Float = 0.035;
 
-	public static inline var MODE_NONE:String = "None";
-	public static inline var MODE_NOTES:String = "Only Notes";
-	public static inline var MODE_ALL:String = "All";
-	public static var MODES:Array<String> = [MODE_NONE, MODE_NOTES, MODE_ALL];
+	public static inline var MODE_NONE:String = FeedbackMode.NONE;
+	public static inline var MODE_NOTES:String = FeedbackMode.NOTES;
+	public static inline var MODE_ALL:String = FeedbackMode.ALL;
+	public static inline var MODE_MENUS:String = FeedbackMode.MENUS;
+	public static var MODES:Array<String> = [MODE_NONE, MODE_NOTES, MODE_MENUS, MODE_ALL];
 
 	public static inline var MIN_INTENSITY:Float = 0.1;
 	public static inline var MAX_INTENSITY:Float = 5;
@@ -23,13 +28,13 @@ class Haptics
 	static var lastTime:Float = -1;
 
 	static function get_enabled():Bool
-		return #if mobile Options.hapticsMode != MODE_NONE #else false #end;
+		return #if mobile notesEnabled || menusEnabled #else false #end;
 
 	static function get_notesEnabled():Bool
-		return #if mobile Options.hapticsMode == MODE_NOTES || Options.hapticsMode == MODE_ALL #else false #end;
+		return #if mobile FeedbackMode.notes(Options.hapticsMode) #else false #end;
 
 	static function get_menusEnabled():Bool
-		return #if mobile Options.hapticsMode == MODE_ALL #else false #end;
+		return #if mobile FeedbackMode.menus(Options.hapticsMode) #else false #end;
 
 	static function get_intensity():Float
 		return #if mobile Math.max(MIN_INTENSITY, Math.min(MAX_INTENSITY, Options.hapticsIntensity)) #else 0 #end;
@@ -72,7 +77,7 @@ class Haptics
 		if (!enabled || duration <= 0)
 			return;
 		var now = haxe.Timer.stamp();
-		if (!force && lastTime >= 0 && now - lastTime < MIN_INTERVAL)
+		if (!FeedbackMode.ready(lastTime, now, MIN_INTERVAL, force))
 			return;
 		lastTime = now;
 		var amount = Math.max(0, strength) * intensity;
@@ -103,20 +108,21 @@ class Haptics
 		{
 			if (!androidmanager.os.Vibrator.hasVibrator)
 				return;
+			androidmanager.os.Vibrator.usage = TOUCH;
 			var strength = Std.int(Math.max(1, Math.min(255, Math.round(amount * 255))));
 			if (androidmanager.os.Vibrator.hasAmplitudeControl)
 				androidmanager.os.Vibrator.vibrate(duration, strength);
 			else
-				androidmanager.os.Vibrator.vibrate(Std.int(Math.max(1, duration * amount)), -1);
+				androidmanager.os.Vibrator.vibrate(Std.int(Math.max(8, duration * amount)), -1);
 		}
 		catch (_:Dynamic) {}
 		#elseif ios
-		playIOS(amount >= 0.75 || duration >= 120 ? (duration >= 120 ? 4095 : 1520) : 1519);
+		untyped __cpp__('cneImpact({0}, {1})', amount, duration);
 		#end
 	}
 
 	#if ios
-	static function playIOS(soundID:Int)
-		untyped __cpp__('AudioServicesPlaySystemSound((SystemSoundID){0})', soundID);
+	public static function safeInset(edge:Int):Float
+		return untyped __cpp__('cneSafeInset({0})', edge);
 	#end
 }

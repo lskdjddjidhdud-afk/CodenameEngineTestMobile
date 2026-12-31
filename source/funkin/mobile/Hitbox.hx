@@ -1,6 +1,7 @@
 package funkin.mobile;
 
 import mobile.LaneMath;
+import mobile.VSliceTouchLayout;
 import mobile.ArrowZones;
 import mobile.ArrowZones.LaneHit;
 import flixel.FlxBasic;
@@ -20,9 +21,9 @@ class Hitbox extends FlxBasic
 	public static var ARROWS_CENTER_OFFSET:Float = 42;
 	public static var ARROWS_Y_OFFSET:Float = 24;
 	public static var ARROWS_BOTTOM_RATIO:Float = 0.95;
-	public static var ARROWS_HIT_WIDTH:Float = 2.7;
+	public static var ARROWS_HIT_WIDTH:Float = VSliceTouchLayout.HIT_FACTOR;
 	public static var ARROWS_HIT_HEIGHT:Float = 8;
-	public static var ARROWS_HIT_TOP:Float = 220;
+	public static var ARROWS_HIT_TOP:Float = VSliceTouchLayout.TOUCH_ABOVE;
 	public static var STICKY_SLACK:Float = 30;
 	public static var OPPONENT_MINI_SCALE:Float = 0.4;
 	public static var OPPONENT_X_OFFSET:Float = 30;
@@ -31,6 +32,7 @@ class Hitbox extends FlxBasic
 
 	public var arrowTargets:Void->Array<FlxSprite> = null;
 	public var arrowCamera:FlxCamera = null;
+	public var arrowStride:Float = 0;
 
 	var pressedLanes:Array<Bool> = [];
 	var justPressedLanes:Array<Bool> = [];
@@ -188,6 +190,10 @@ class Hitbox extends FlxBasic
 				return;
 			}
 
+		if (x < 0 || y < 0 || x >= FlxG.width || y >= FlxG.height) {
+			currentLanes.set(id, -1);
+			return;
+		}
 		var previous:LaneHit = !justPressed && touchLanes.exists(id) ? touchLanes.get(id) : -1;
 		var hit:LaneHit = isArrowsMode()
 			? getArrowsAt(worldX, worldY, previous)
@@ -238,9 +244,10 @@ class Hitbox extends FlxBasic
 			target.getScreenPosition(point, camera);
 			var slack = previous.includes(i) ? STICKY_SLACK : 0;
 			var top = point.y - ARROWS_HIT_TOP;
-			if (worldY < top - slack || worldY > top + target.height * ARROWS_HIT_HEIGHT + slack)
-				continue;
-			zones.add(i, point.x + target.width / 2, target.width, target.width * ARROWS_HIT_WIDTH / 2 + slack);
+			var bottom = Math.max(camera.height, top + target.height * ARROWS_HIT_HEIGHT);
+			if (worldY < top - slack || worldY > bottom + slack) continue;
+			var radius = VSliceTouchLayout.radius(arrowStride, target.width, ARROWS_HIT_WIDTH);
+			zones.add(i, point.x + target.width / 2, target.width, radius + slack);
 		}
 		point.put();
 		return zones.result();

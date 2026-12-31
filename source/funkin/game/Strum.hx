@@ -7,6 +7,15 @@ import funkin.backend.system.Conductor;
 import funkin.backend.scripting.events.sprite.PlayAnimContext;
 
 class Strum extends FunkinSprite {
+	var mobileScale:Float = 1;
+
+	public function setMobileScale(factor:Float) {
+		if (factor <= 0 || factor == mobileScale) return;
+		scale.scale(factor / mobileScale);
+		mobileScale = factor;
+		updateHitbox();
+	}
+
 	/**
 	 * Which animation suffix on characters that should be used when hitting notes.
 	 */

@@ -52,14 +52,16 @@
 	<window if="desktop" type="opengl" width="1280" height="720" fullscreen="false" resizable="true" vsync="false" allowHighDPI="true"/>
 	<window if="mobile" resizable="false"/>
 	<dependency name="AudioToolbox.framework" if="ios"/>
+	<dependency name="UIKit.framework" if="ios"/>
 	<window if="html5 || switch" resizable="true"/>
 
 	<section if="android">
 		<architecture exclude="armv7"/>
 		<define name="ANDROID_MANAGER_NO_PERMISSIONS"/>
 		<java path="source/funkin/mobile/android/java"/>
+		<config:android minimum-sdk-version="28" target-sdk-version="37" build-tools-version="37.0.0" gradle-version="9.3.1" gradle-plugin="9.1.1"/>
 		<config:android>
-			<application android:enableOnBackInvokedCallback="true">
+			<application android:enableOnBackInvokedCallback="true" android:appCategory="game">
 				<provider android:name="funkin.provider.DataFolderProvider" android:authorities="org.codenameengine.mobile.docprovider" android:grantUriPermissions="true" android:exported="true" android:permission="android.permission.MANAGE_DOCUMENTS">
 					<intent-filter>
 						<action android:name="android.content.action.DOCUMENTS_PROVIDER"/>

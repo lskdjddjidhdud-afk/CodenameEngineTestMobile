@@ -234,7 +234,7 @@
 		<str id="screenStyle-name">Screen</str>
 		<str id="screenStyle-desc">Full expands the view. 1280x720 keeps a fixed 16 by 9 play area.</str>
 		<str id="hapticsMode-name">Haptics</str>
-		<str id="hapticsMode-desc">Choose when to vibrate.</str>
+		<str id="hapticsMode-desc">Vibrate on notes, in menus, on both or never.</str>
 		<str id="hapticsIntensity-name">Strength</str>
 		<str id="hapticsIntensity-desc">Set vibration strength where supported.</str>
 	</group>

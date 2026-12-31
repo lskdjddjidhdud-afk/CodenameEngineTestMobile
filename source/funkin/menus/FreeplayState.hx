@@ -432,6 +432,9 @@ class FreeplayState extends MusicBeatState
 		}
 
 		var prevSong = curSong;
+		#if mobile
+		if (!force && event.value != curDifficulty) funkin.mobile.Haptics.select();
+		#end
 		curDifficulty = event.value;
 		updateCurSong();
 		updateScore();

@@ -238,6 +238,9 @@ class StoryMenuState extends MusicBeatState {
 
 		var event = event("onChangeDifficulty", EventManager.get(MenuChangeEvent).recycle(curDifficulty, FlxMath.wrap(curDifficulty + change, 0, weeks[curWeek].difficulties.length-1), change));
 		if (event.cancelled) return;
+		#if mobile
+		if (!force && event.value != curDifficulty) funkin.mobile.Haptics.select();
+		#end
 		curDifficulty = event.value;
 
 		if (__oldDiffName != (__oldDiffName = weeks[curWeek].difficulties[curDifficulty].toLowerCase())) {

@@ -122,6 +122,10 @@ class MainMenuState extends MusicBeatState
 		if (FlxG.sound.music != null && FlxG.sound.music.volume < 0.8)
 			FlxG.sound.music.volume += 0.5 * elapsed;
 
+		#if (mobile && MOD_SUPPORT)
+		if (modsButton != null && menuItems != null && menuItems.length > 0 && menuItems.members[0] != null)
+			modsButton.anchor(menuItems.members[0].x);
+		#end
 		if (!selectedSomethin)
 		{
 
@@ -137,9 +141,13 @@ class MainMenuState extends MusicBeatState
 
 			#if MOD_SUPPORT
 			if (controls.SWITCHMOD || TouchUtil.tappedOn(versionText) #if (mobile) || (modsButton != null && modsButton.justPressed) #end) {
+				#if mobile
+				funkin.mobile.Haptics.confirm();
+				#end
 				openSubState(new ModSwitchMenu());
 				persistentUpdate = false;
 				persistentDraw = true;
+				return;
 			}
 			#end
 

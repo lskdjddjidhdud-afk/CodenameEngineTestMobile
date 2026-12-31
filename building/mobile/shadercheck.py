@@ -20,7 +20,7 @@ with tempfile.TemporaryDirectory() as tmp:
  write('openfl/display/OpenGLRenderer.hx','package openfl.display; class OpenGLRenderer { public static var __complexBlendsSupported=false; public static var __drawBuffersEXT=false; public static var __drawBuffersARB=false; public static var __drawBuffersWEBGL=false; }')
  write('openfl/utils/_internal/Log.hx','package openfl.utils._internal; class Log { public static function error(s:String) { throw s; } }')
  write('lime/app/Application.hx','package lime.app; class Application { public static var current={window:{context:{type: #if mobile "opengles" #else "opengl" #end }}}; }')
- write('lime/graphics/opengl/GL.hx','package lime.graphics.opengl; class GL { public static var SHADING_LANGUAGE_VERSION=1; public static var VENDOR=2; public static function getParameter(n:Int):String return n==1 ? #if mobile "OpenGL ES GLSL ES 3.00" #elseif mac "4.10" #else "3.30" #end : "offscreen"; }')
+ write('lime/graphics/opengl/GL.hx','package lime.graphics.opengl; class GL { public static var SHADING_LANGUAGE_VERSION=1; public static var VENDOR=2; public static function getParameter(n:Int):String return n==1 ? #if legacy "OpenGL ES GLSL ES 1.00" #elseif mobile "OpenGL ES GLSL ES 3.00" #elseif mac "4.10" #else "3.30" #end : "offscreen"; }')
  for n in ['VertexHeader','VertexBody','VertexSource','FragmentHeader','FragmentBody','FragmentSource']:
   write(n, gl(n))
  roots=[Path("assets/shaders"),Path("shader-tests")]
@@ -79,9 +79,10 @@ class Check {
 }
 ''')
  failures=[]
- for target,flags,profile in [('ES 3.00',['-D','mobile'],'300 es'),('PC 3.30',[],'330 core'),('Mac 4.10',['-D','mac'],'410 core')]:
+ for target,flags,profile in [('ES 1.00',['-D','mobile','-D','legacy'],'100'),('ES 3.00',['-D','mobile'],'300 es'),('PC 3.30',[],'330 core'),('Mac 4.10',['-D','mac'],'410 core')]:
   run('haxe','-D','lime',*flags,'--run','Check',cwd=d)
   for key,p in pairs:
+   if target == 'ES 1.00' and p in extra: continue
    src=(d/(key+'.frag')).read_text()
    result=subprocess.run(['glslangValidator','-l',key+'.vert',key+'.frag'],cwd=d,capture_output=True,text=True)
    if result.returncode or '/*Unknown include' in src or '/*Unknown include' in (d/(key+'.vert')).read_text():
@@ -94,4 +95,4 @@ class Check {
     print(target,p,'OK',src.splitlines()[0],flush=True)
    if p not in extra and not src.startswith('#version '+profile+'\n'):raise ValueError(src.splitlines()[0])
  if failures:sys.exit(1)
- print(len(pairs)*3,'shader pairs passed')
+ print(len(pairs)*3+builtin,'shader pairs passed')

@@ -29,6 +29,17 @@ def patch_openfl(openfl):
         shader.write_text(text[:start] + version + code.replace("__glVersionRaw", "cnePairVersion") + text[end:])
 
 def patch_lime(lime):
+    android = lime / "templates/android/template"
+    props = android / "gradle.properties"
+    if "android.newDsl=false" not in props.read_text():
+        props.write_text(props.read_text() + "\nandroid.newDsl=false\nandroid.builtInKotlin=false\n")
+    app = android / "app/build.gradle"
+    template = app.read_text()
+    if "groovy.swing.SwingBuilder" in template:
+        template = template[template.index("apply plugin:"):template.index("def getPassword(message)")]
+        template = template.replace("System.setProperty('java.awt.headless','false')", "")
+        template = template[:template.index("::if KEY_STORE::")] + template[template.index("buildTypes {"):]
+    app.write_text(re.sub(r"(?m)^[ \t]*signingConfig signingConfigs[.]release[ \t]*$", "", template))
     project = lime / "project"
     system = project / "src/system/System.cpp"
     edit(system, "return (char *)SDL_GetPlatform();", "return SDL_strdup(SDL_GetPlatform());")

@@ -154,7 +154,7 @@ class HScript extends Script {
 		// load files
 		for(f in Paths.getFolderContent(dir, false)) {
 			for (i in hxExts)
-				if (f.endsWith('.$i')) {
+				if (f.toLowerCase().endsWith('.$i')) {
 					final path = 'assets/${formatDirectory(dir)}$f';
 					final origin = (relDir.length > 0 ? '$relDir/' : '') + f;
 

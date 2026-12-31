@@ -14,6 +14,8 @@ import funkin.backend.system.Conductor;
 import funkin.backend.utils.FunkinParentDisabler;
 import funkin.backend.utils.FunkinParentDisabler.ParentDisableable;
 import funkin.mobile.TouchUtil;
+import funkin.mobile.PauseSkin;
+import mobile.PauseControl;
 import funkin.menus.StoryMenuState;
 import funkin.options.OptionsMenu;
 import funkin.options.keybinds.KeybindsOptions;
@@ -190,7 +192,6 @@ class PauseSubState extends MusicBeatSubstate
 				var pressed = TouchUtil.pickRow(grpMenuShit.members, camera, 30);
 				if (pressed >= 0 && pressed != curSelected) {
 					changeSelection(pressed - curSelected);
-					funkin.mobile.Haptics.light();
 				}
 			}
 			var index = TouchUtil.tappedRow(grpMenuShit.members, camera, touchLayout ? 30 : 18);
@@ -261,6 +262,7 @@ class PauseSubState extends MusicBeatSubstate
 
 		var previous = curSelected;
 		curSelected = event.value;
+		if (touchLayout && curSelected != previous) funkin.mobile.Haptics.select();
 
 		for (i=>item in grpMenuShit.members)
 		{
@@ -280,33 +282,26 @@ class PauseSubState extends MusicBeatSubstate
 	{
 		funkin.mobile.Haptics.light();
 
-		var circle = new FlxSprite().loadGraphic(Paths.image('mobile/pauseCircle'));
-		circle.scrollFactor.set();
-		circle.antialiasing = true;
-
-		var button = new FlxSprite();
-		button.frames = Paths.getFrames('mobile/pauseButton');
-		button.animation.addByPrefix('confirm', 'pause', 24, false);
-		button.animation.play('confirm');
-		button.scale.set(0.8, 0.8);
-		button.updateHitbox();
-		button.scrollFactor.set();
-		button.antialiasing = true;
-		button.setPosition(FlxG.width - button.width - 35, 35);
-
-		circle.scale.set(0.84, 0.8);
-		circle.updateHitbox();
-		circle.x = button.x + button.width / 2 - circle.width / 2;
-		circle.y = button.y + button.height / 2 - circle.height / 2;
-		circle.scale.set(0.84 * 1.4, 0.8 * 1.4);
-		circle.alpha = 0.4;
-
-		add(circle);
+		var source = game != null ? game.mobilePauseButton : null;
+		if (source == null || source.graphic == null || !source.visible) return;
+		var button = new FlxSprite(source.x, source.y);
+		if (PauseSkin.load(button, source.frames)) {
+			var ring = PauseSkin.circle();
+			if (ring != null) {
+				PauseSkin.align(ring, button);
+				ring.alpha = 0.4;
+				ring.scale.set(PauseControl.RING_X * 1.4, PauseControl.RING_Y * 1.4);
+				add(ring);
+				FlxTween.tween(ring.scale, {x: PauseControl.RING_X * 0.8, y: PauseControl.RING_Y * 0.8}, 0.4, {ease: FlxEase.backInOut});
+				FlxTween.tween(ring, {alpha: 0}, 0.6, {ease: FlxEase.quartOut});
+			}
+			button.animation.play("confirm");
+		} else {
+			button.loadGraphic(source.graphic);
+			button.scrollFactor.set();
+			button.antialiasing = true;
+		}
 		add(button);
-
-		FlxTween.tween(circle.scale, {x: 0.84 * 0.8, y: 0.8 * 0.8}, 0.4, {ease: FlxEase.backInOut});
-		FlxTween.tween(circle, {alpha: 0}, 0.6, {ease: FlxEase.quartOut});
 		FlxTween.tween(button, {alpha: 0}, 0.6, {ease: FlxEase.quartOut, startDelay: 0.3});
-		new FlxTimer().start(0.2, (_) -> funkin.mobile.Haptics.light());
 	}
 }

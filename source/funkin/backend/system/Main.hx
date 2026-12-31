@@ -226,7 +226,16 @@ class Main extends Sprite
 	public static var framerateBaseScale:Float = 1;
 
 	static function updateSafeInsets() {
-		#if android
+		safeInsetLeft = safeInsetRight = safeInsetTop = safeInsetBottom = 0;
+		#if ios
+		var stage = Lib.current.stage;
+		if (stage != null) {
+			safeInsetLeft = funkin.mobile.Haptics.safeInset(0) * stage.stageWidth;
+			safeInsetTop = funkin.mobile.Haptics.safeInset(1) * stage.stageHeight;
+			safeInsetRight = funkin.mobile.Haptics.safeInset(2) * stage.stageWidth;
+			safeInsetBottom = funkin.mobile.Haptics.safeInset(3) * stage.stageHeight;
+		}
+		#elseif android
 		try {
 			var info = androidmanager.view.Window.info;
 			var cutout = info != null ? info.displayCutout : null;
@@ -240,8 +249,8 @@ class Main extends Sprite
 	}
 
 	static function updateMobileFramerateScale() {
-		if (framerateSprite == null || Lib.current.stage == null) return;
 		updateSafeInsets();
+		if (framerateSprite == null || Lib.current.stage == null) return;
 		Framerate.offset.x = 0;
 		var gameScale:Float = FlxG.scaleMode != null ? FlxG.scaleMode.scale.y : Lib.current.stage.stageHeight / 720;
 		if (gameScale <= 0 || Math.isNaN(gameScale)) gameScale = 1;
